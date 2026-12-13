@@ -21,21 +21,21 @@ except Exception:
     Image = None
     ImageOps = ImageEnhance = ImageFilter = None
 
+try:
+    import psycopg2
+    from psycopg2.extras import RealDictCursor
+except Exception:
+    psycopg2 = None
+    RealDictCursor = None
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB = os.environ.get('VOCABDECK_DB') or os.path.join(BASE, 'vocabdeck.db')
+DATABASE_URL = (os.environ.get('DATABASE_URL') or '').strip()
 STATIC = os.path.join(BASE, 'static')
 PORT = int(os.environ.get('PORT', '5173'))
 HOST = os.environ.get('HOST', '0.0.0.0')
 
-def db():
-    conn = sqlite3.connect(DB)
-    conn.row_factory = sqlite3.Row
-    conn.execute('PRAGMA foreign_keys=ON')
-    return conn
-
-def init_db():
-    conn = db()
-    conn.executescript('''
+SQLITE_SCHEMA = '''
     CREATE TABLE IF NOT EXISTS teachers (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         email TEXT UNIQUE NOT NULL,
@@ -68,7 +68,100 @@ def init_db():
         pos INTEGER NOT NULL DEFAULT 0,
         FOREIGN KEY(set_id) REFERENCES sets(id) ON DELETE CASCADE
     );
-    ''')
+'''
+
+PG_SCHEMA = '''
+    CREATE TABLE IF NOT EXISTS teachers (
+        id SERIAL PRIMARY KEY,
+        email TEXT UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        salt TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS sessions (
+        token TEXT PRIMARY KEY,
+        teacher_id INTEGER NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS sets (
+        id SERIAL PRIMARY KEY,
+        code TEXT UNIQUE NOT NULL,
+        title TEXT NOT NULL,
+        lang_a TEXT NOT NULL DEFAULT 'Language A',
+        lang_b TEXT NOT NULL DEFAULT 'Language B',
+        teacher_id INTEGER NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS pairs (
+        id SERIAL PRIMARY KEY,
+        set_id INTEGER NOT NULL REFERENCES sets(id) ON DELETE CASCADE,
+        term TEXT NOT NULL,
+        translation TEXT NOT NULL,
+        pos INTEGER NOT NULL DEFAULT 0
+    );
+'''
+
+class PgCursor:
+    def __init__(self, cur=None, lastrowid=None, rows=None):
+        self._cur = cur
+        self.lastrowid = lastrowid
+        self._rows = rows
+    def fetchone(self):
+        if self._rows is not None:
+            return self._rows.pop(0) if self._rows else None
+        return self._cur.fetchone() if self._cur else None
+    def fetchall(self):
+        if self._rows is not None:
+            rows = self._rows
+            self._rows = []
+            return rows
+        return self._cur.fetchall() if self._cur else []
+
+class PgConn:
+    """Small sqlite3-like wrapper around psycopg2 (used when DATABASE_URL is set)."""
+    def __init__(self, url):
+        if psycopg2 is None:
+            raise RuntimeError('psycopg2 is not installed; cannot use DATABASE_URL')
+        if url.startswith('postgres://'):
+            url = 'postgresql://' + url[len('postgres://'):]
+        self.conn = psycopg2.connect(url)
+        self.conn.autocommit = False
+    def execute(self, sql, params=()):
+        s = sql.replace('?', '%s')
+        if re.match(r'^\s*INSERT\s+INTO\s+(teachers|sets)\b', s, re.I) and 'RETURNING' not in s.upper():
+            s = s.rstrip().rstrip(';') + ' RETURNING id'
+            cur = self.conn.cursor(cursor_factory=RealDictCursor)
+            cur.execute(s, params)
+            row = cur.fetchone()
+            cur.close()
+            return PgCursor(lastrowid=(row['id'] if row else None), rows=[])
+        cur = self.conn.cursor(cursor_factory=RealDictCursor)
+        cur.execute(s, params)
+        return PgCursor(cur=cur)
+    def executescript(self, script):
+        for stmt in script.split(';'):
+            if stmt.strip():
+                self.execute(stmt)
+    def commit(self):
+        self.conn.commit()
+    def close(self):
+        self.conn.close()
+
+def db():
+    if DATABASE_URL:
+        return PgConn(DATABASE_URL)
+    conn = sqlite3.connect(DB)
+    conn.row_factory = sqlite3.Row
+    conn.execute('PRAGMA foreign_keys=ON')
+    return conn
+
+def init_db():
+    conn = db()
+    if DATABASE_URL:
+        conn.executescript(PG_SCHEMA)
+    else:
+        conn.executescript(SQLITE_SCHEMA)
     conn.commit()
     conn.close()
 
