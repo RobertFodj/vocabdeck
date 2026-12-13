@@ -1426,6 +1426,7 @@
         try {
           const st = await api('/api/ai/status');
           const local = st.local || {};
+          if (local.hosted) { return runOCR(file); }
           if (!local.available) {
             status.className = 'ocr-status warn';
             status.innerHTML = 'Local AI (Ollama) is not running. <br><span class="muted-note">Install Ollama, then run: <code>ollama pull llama3.2-vision</code> and start Ollama. After that, click “Read with AI (optional)”.</span>';
@@ -1481,15 +1482,67 @@
     }
   }
 
+  const TESS_LANG_CODES = {
+    english: 'eng', finnish: 'fin', suomi: 'fin', swedish: 'swe', svenska: 'swe',
+    german: 'deu', deutsch: 'deu', french: 'fra', francais: 'fra', spanish: 'spa',
+    espanol: 'spa', italian: 'ita', portuguese: 'por', russian: 'rus', estonian: 'est',
+    norwegian: 'nor', danish: 'dan', dutch: 'nld', polish: 'pol', turkish: 'tur',
+    ukrainian: 'ukr', greek: 'ell', czech: 'ces', arabic: 'ara', japanese: 'jpn',
+    korean: 'kor', chinese: 'chi_sim', hindi: 'hin', latin: 'lat'
+  };
+
+  function browserOcrLangs() {
+    const codes = new Set(['eng']);
+    for (const raw of [state.draft.langA, state.draft.langB]) {
+      const key = String(raw || '').trim().toLowerCase();
+      if (TESS_LANG_CODES[key]) codes.add(TESS_LANG_CODES[key]);
+    }
+    return Array.from(codes).slice(0, 3);
+  }
+
+  let tesseractLoader = null;
+  function loadTesseract() {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (!tesseractLoader) {
+      tesseractLoader = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
+        script.async = true;
+        script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('The browser photo reader did not start.'));
+        script.onerror = () => reject(new Error('Could not load the browser photo reader. Check the internet connection.'));
+        document.head.appendChild(script);
+      }).catch((err) => { tesseractLoader = null; throw err; });
+    }
+    return tesseractLoader;
+  }
+
+  async function recognizeInBrowser(dataUrl, onProgress) {
+    const Tesseract = await loadTesseract();
+    const worker = await Tesseract.createWorker(browserOcrLangs(), 1, {
+      logger: (m) => { if (onProgress && m) onProgress(m); },
+      errorHandler: (err) => console.error('Photo reader:', err),
+    });
+    try {
+      await worker.setParameters({
+        tessedit_pageseg_mode: '6',
+        preserve_interword_spaces: '1',
+      });
+      const { data } = await worker.recognize(dataUrl);
+      return (data && data.text) || '';
+    } finally {
+      try { await worker.terminate(); } catch {}
+    }
+  }
+
   async function runOCR(file) {
     const status = $('#ocrStatus');
     const preview = $('#ocrPreview');
     status.style.display = 'block';
     preview.style.display = 'none';
     status.className = 'ocr-status busy';
-    status.textContent = 'Reading photo locally...';
+    status.textContent = 'Reading photo...';
     try {
-      // Prefer local server OCR (no internet, no API key). Falls back to browser Tesseract.js if needed.
+      // Prefer server OCR on the laptop (no download). Hosted copies use the browser reader.
       const { dataUrl, previewUrl } = await fileToDataUrl(file);
       let data = null;
       let localError = null;
@@ -1521,8 +1574,42 @@
         return;
       }
 
-      // No browser OCR fallback (it needed internet and was slow). Show the local error clearly.
-      throw (localError || new Error('Local photo reader failed.'));
+      // Server OCR unavailable (for example on the public site): read in the browser.
+      status.textContent = 'Preparing the browser photo reader...';
+      let browserText = '';
+      try {
+        browserText = await recognizeInBrowser(dataUrl, (m) => {
+          const label = m.status;
+          if (label === 'recognizing text') {
+            status.textContent = `Reading photo... ${Math.round((m.progress || 0) * 100)}%`;
+          } else if (label === 'loading language traineddata') {
+            status.textContent = 'Loading language data (first time only)...';
+          } else if (label === 'loading tesseract core') {
+            status.textContent = 'Loading photo reader (first time only)...';
+          } else if (label === 'initializing tesseract' || label === 'initializing api') {
+            status.textContent = 'Starting photo reader...';
+          }
+        });
+      } catch (browserError) {
+        console.error(browserError);
+        throw (localError || browserError);
+      }
+
+      const rawText = (browserText || '').trim();
+      const parsed = parseOcrPairs(rawText);
+      const lines = rawText ? rawText.split(/\n+/).map(s=>s.trim()).filter(Boolean) : [];
+      const pairs = dedupePairs((parsed.pairs || []).map(p => ({term: cleanWordToken(p.term), translation: cleanWordToken(p.translation)})))
+        .filter(p => isLikelyPairText(p.term, p.translation));
+      const cleaned = pairs.map(p => `${p.term}\t${p.translation}`).join('\n');
+      if (!pairs.length) {
+        status.className = 'ocr-status warn';
+        status.innerHTML = `Photo reader found <b>${lines.length}</b> text line${lines.length===1?'':'s'} but no clear word pairs. You can edit the detected text below, then click <b>Detect pairs from text</b> or <b>Smart split</b>.`;
+        renderOcrPreview({pairs: [], cleaned: rawText, previewUrl, text: rawText});
+        return;
+      }
+      status.className = 'ocr-status ok';
+      status.innerHTML = `Photo reader found <b>${pairs.length}</b> possible word pair${pairs.length===1?'':'s'} from ${lines.length} text line${lines.length===1?'':'s'}. Review before adding. <span class="muted-note">(It shows what it could read below.)</span>`;
+      renderOcrPreview({pairs, cleaned, previewUrl, text: rawText});
     } catch (err) {
       console.error(err);
       status.className = 'ocr-status warn';

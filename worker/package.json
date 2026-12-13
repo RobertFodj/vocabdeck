@@ -1,0 +1,14 @@
+{
+  "name": "vocabdeck-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "schema:local": "wrangler d1 execute vocabdeck --local --file=schema.sql",
+    "schema:remote": "wrangler d1 execute vocabdeck --remote --file=schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  }
+}
