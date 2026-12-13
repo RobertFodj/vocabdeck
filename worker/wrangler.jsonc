@@ -3,6 +3,7 @@
   "name": "vocabdeck",
   "main": "src/index.js",
   "compatibility_date": "2026-01-01",
+  "account_id": "512697e378dd69ce29b6fab252b03328",
   "assets": {
     "directory": "../static",
     "binding": "ASSETS",
@@ -13,7 +14,7 @@
     {
       "binding": "DB",
       "database_name": "vocabdeck",
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_id": "c419f40b-9c2f-4681-a9e6-c2318e40de01"
     }
   ]
 }
