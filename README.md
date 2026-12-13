@@ -1,7 +1,5 @@
 # VocabDeck
 
-> **Demo mode:** VocabDeck is a demo and may have flaws. Some features may not work perfectly, and data may be lost/changed.
-
 VocabDeck is a small web app for vocabulary practice.
 
 - **Teachers** log in, create a vocabulary set (type/paste/import file/import photo), and get a share code.

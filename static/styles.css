@@ -53,42 +53,6 @@ body::before {
 .bg-a { width: 420px; height: 420px; top: -120px; right: -60px; background: radial-gradient(circle at 30% 30%, #dff3ec, #cfece2 60%, transparent 70%); opacity: 0.9; }
 .bg-b { width: 320px; height: 320px; bottom: 10%; left: -80px; background: radial-gradient(circle at 30% 30%, #fff0cf, #fbe7bf 60%, transparent 72%); opacity: 0.8; }
 
-/* Demo banner */
-.demo-banner {
-  position: relative; z-index: 60;
-  display: flex; align-items: center; justify-content: center; gap: 12px;
-  padding: 10px 20px;
-  background: #c62828;
-  color: #fff;
-  font-size: 0.9rem;
-  font-weight: 700;
-  text-align: center;
-  border-bottom: 1px solid #a61f1f;
-}
-.demo-banner-badge {
-  display: inline-flex; align-items: center;
-  padding: 4px 10px;
-  background: rgba(255,255,255,0.18);
-  border: 1px solid rgba(255,255,255,0.35);
-  border-radius: 999px;
-  font-size: 0.76rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.demo-banner-text { line-height: 1.35; }
-@media (max-width: 700px) {
-  .demo-banner { flex-direction: column; gap: 6px; padding: 10px 14px; font-size: 0.84rem; }
-}
-
-img, svg { display: block; }
-a { color: var(--teal-dark); text-decoration: none; }
-button { font: inherit; color: inherit; background: none; border: none; padding: 0; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-input, select, textarea { font: inherit; color: inherit; margin: 0; }
-table { border-collapse: collapse; width: 100%; }
-code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.95em; }
-
 .site-header {
   position: sticky; top: 0; z-index: 50;
   display: flex; align-items: center; justify-content: space-between; gap: 24px;
@@ -119,17 +83,6 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.95em
   border: 1px solid #cfe8df;
 }
 
-.demo-inline-note {
-  margin-top: 14px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #fff5f5;
-  border: 1px solid #f2caca;
-  color: #8f1d1d;
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-.demo-inline-note b { color: #b42318; }
 .teacher-badge .dot { width: 8px; height: 8px; background: #33b27a; border-radius: 50%; flex-shrink: 0; }
 
 .app { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 32px 40px 56px; min-height: calc(100vh - 160px); }

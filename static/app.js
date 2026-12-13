@@ -164,7 +164,6 @@
           <div class="eyebrow">Word practice for class</div>
           <h1>Make words <span class="hl">stick.</span></h1>
           <p class="hero-lead">Teachers create a vocabulary list and share a code. Pupils open it on their laptop, practise with flashcards and quizzes, and learn by doing &mdash; no account needed.</p>
-          <div class="demo-inline-note" role="note"><b>Demo mode:</b> VocabDeck is a demo and may have flaws. Please double-check results and don’t rely on it for important data.</div>
         </div>
         <div class="panel code-card">
           <div class="code-card-head">
@@ -383,7 +382,6 @@
           <a class="back-link" href="#/">${icon('back')} Back to practice</a>
           <h1>Teacher workspace</h1>
           <p>Create vocabulary sets, import words, and share a code with your class. Pupils never need to log in.</p>
-          <div class="demo-inline-note" role="note"><b>Demo mode:</b> VocabDeck is a demo and may have flaws. Please double-check imported words and saved sets.</div>
         </div>
       </div>
       <div class="auth-layout">
@@ -496,7 +494,6 @@
           <a class="back-link" href="#/">${icon('back')} Back to practice</a>
           <h1>Teacher workspace</h1>
           <p>Build a vocabulary set, share the code, and your pupils can practise right away.</p>
-          <div class="demo-inline-note" role="note"><b>Demo mode:</b> VocabDeck is a demo and may have flaws. Photo reading and other features can make mistakes.</div>
         </div>
         <div class="page-head-actions">
           <span class="signed-in-as">Signed in as <b>${esc(state.teacher.email)}</b></span>
