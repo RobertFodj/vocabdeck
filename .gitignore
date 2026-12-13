@@ -1,0 +1,17 @@
+# Local database (contains real accounts and practice data)
+vocabdeck.db
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.log

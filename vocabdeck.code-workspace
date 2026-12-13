@@ -1,0 +1,26 @@
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "settings": {
+    "editor.tabSize": 2,
+    "files.exclude": {
+      "**/__pycache__": true,
+      "**/*.pyc": true
+    }
+  },
+  "launch": {
+    "version": "0.2.0",
+    "configurations": [
+      {
+        "name": "Run VocabDeck server",
+        "type": "debugpy",
+        "request": "launch",
+        "program": "${workspaceFolder}/server.py",
+        "console": "integratedTerminal"
+      }
+    ]
+  }
+}
