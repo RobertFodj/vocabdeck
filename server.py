@@ -22,9 +22,10 @@ except Exception:
     ImageOps = ImageEnhance = ImageFilter = None
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-DB = os.path.join(BASE, 'vocabdeck.db')
+DB = os.environ.get('VOCABDECK_DB') or os.path.join(BASE, 'vocabdeck.db')
 STATIC = os.path.join(BASE, 'static')
 PORT = int(os.environ.get('PORT', '5173'))
+HOST = os.environ.get('HOST', '0.0.0.0')
 
 def db():
     conn = sqlite3.connect(DB)
@@ -147,11 +148,28 @@ def send_file(handler, path):
     handler.wfile.write(data)
     return True
 
+def _find_tessdata():
+    candidates = [
+        '/usr/share/tesseract/tessdata',
+        '/usr/share/tesseract-ocr/5/tessdata',
+        '/usr/share/tesseract-ocr/4.00/tessdata',
+        '/usr/share/tessdata',
+        '/usr/local/share/tessdata',
+    ]
+    for path in candidates:
+        if os.path.isfile(os.path.join(path, 'eng.traineddata')):
+            return path
+    return '/usr/share/tesseract/tessdata'
+
 def _load_tesseract():
     # Use system libtesseract via ctypes (open-source). Works without pip packages.
     lib_path = os.environ.get('VOCABDECK_TESSERACT_LIB') or ''
     candidates = [lib_path] if lib_path else []
-    candidates += ['/usr/lib64/libtesseract.so.5.5', '/usr/lib64/libtesseract.so.5', '/usr/lib64/libtesseract.so.4', 'libtesseract.so.5', 'libtesseract.so']
+    candidates += [
+        '/usr/lib64/libtesseract.so.5.5', '/usr/lib64/libtesseract.so.5', '/usr/lib64/libtesseract.so.4',
+        '/usr/lib/x86_64-linux-gnu/libtesseract.so.5', '/usr/lib/x86_64-linux-gnu/libtesseract.so.4',
+        'libtesseract.so.5', 'libtesseract.so'
+    ]
     lib = None
     for name in candidates:
         if not name:
@@ -450,7 +468,7 @@ def local_ocr_extract(image_data_url, lang_a='Language A', lang_b='Language B'):
     buf = proc.tobytes()
 
     api = lib.TessBaseAPICreate()
-    tessdata = os.environ.get('VOCABDECK_TESSDATA', '/usr/share/tesseract/tessdata')
+    tessdata = os.environ.get('VOCABDECK_TESSDATA') or _find_tessdata()
     lang = os.environ.get('VOCABDECK_TESS_LANG', 'eng')
     rc = lib.TessBaseAPIInit3(api, tessdata.encode('utf-8'), lang.encode('utf-8'))
     if rc != 0:
@@ -963,8 +981,8 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == '__main__':
     os.makedirs(STATIC, exist_ok=True)
     init_db()
-    server = ThreadingHTTPServer(('0.0.0.0', PORT), Handler)
-    print(f'VocabDeck running on http://localhost:{PORT}')
+    server = ThreadingHTTPServer((HOST, PORT), Handler)
+    print(f'VocabDeck running on http://{HOST}:{PORT}')
     try:
         server.serve_forever()
     except KeyboardInterrupt:

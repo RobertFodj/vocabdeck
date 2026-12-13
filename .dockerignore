@@ -1,0 +1,11 @@
+.git
+.gitignore
+__pycache__
+*.pyc
+vocabdeck.db
+*.db
+*.log
+.vscode
+*.code-workspace
+README.md
+LICENSE
